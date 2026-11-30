@@ -21,7 +21,7 @@
       {
         "packageName": "@cinatra-ai/chat-assistant-core-skill",
         "edgeType": "runtime",
-        "versionConstraint": { "kind": "semver-range", "range": "^0.1.4" },
+        "versionConstraint": { "kind": "semver-range", "range": "^0.1.2" },
         "requirement": "required",
         "kind": "skill"
       },
