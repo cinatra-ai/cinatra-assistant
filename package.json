@@ -2,7 +2,7 @@
   "name": "@cinatra-ai/cinatra-assistant",
   "version": "0.1.1",
   "scripts": {
-    "test": "node extension-kind-gate.mjs --package-root ."
+    "test": "sh -c 'node --test' --"
   },
   "license": "Apache-2.0",
   "description": "The built-in Cinatra conversational assistant, delivered as an auto-installed agent-kind extension.",
