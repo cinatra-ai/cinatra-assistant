@@ -1,33 +1,35 @@
 # Cinatra
 
-The built-in **Cinatra** conversational assistant, packaged as an auto-installed
-`agent`-kind extension — the platform's default chat assistant, the one a new
-workspace talks to out of the box, expressed as a portable, validated declaration
-rather than a hardcoded runtime constant.
+The built-in Cinatra conversational assistant.
 
-**Identity.** Display name **Cinatra**; preferred tag `cinatra`, a built-in and
-immutable alias. Assistant tags are always lowercase. It launches `local` (runs
-on the host runtime) and delivers turns `host-runtime` (in-process). It loads
-the five-router chat skill bundle led by
-`chat-assistant-core` and prefers the `anthropic` model provider.
+This `agent` extension declares the role `default-assistant` in `package.json`.
+The role marks the assistant that core uses when a chat names no other one.
 
-**Credentials.** This package handles no credentials. Model access resolves
-through the required `@cinatra-ai/anthropic-connector` runtime dependency, which
-owns the Anthropic connection and its keys — the assistant declaration never
-carries a secret.
+## How Cinatra runs
 
-**Configuration.** The authoritative declaration lives in `cinatra/config.json`
-under the `assistant` block, validated at install by the shared
-assistant-declaration parser (`formatVersion` and `abiVersion` are exactly `1`;
-the block is fail-closed on unknown keys).
+The assistant appears as **Cinatra**. Its preferred tag is `cinatra`. An
+administrator can change the tag. All assistant tags are lowercase.
 
-## Works with
+Cinatra launches locally (`local`) and handles turns in the host process
+(`host-runtime`). The workspace's default provider answers requests. This
+package names no provider, requires no connector, and handles no credentials.
+Platform policy governs which tools and agents Cinatra can use.
 
-- Anthropic — model provider, via `@cinatra-ai/anthropic-connector`
+## Skills
 
-## Capabilities
+Cinatra requires four skill packages at runtime. Their order in
+`cinatra.dependencies` matches the four routers in `skillBundle`.
 
-- Present the default Cinatra assistant as an installable, routable extension
-- Reserve the immutable built-in tag `cinatra` for this assistant
-- Resolve model access through the Anthropic connector — no in-package secrets
-- Load the five-router chat skill bundle led by `chat-assistant-core` at runtime
+1. `chat-assistant-core` is the always-loaded system skill.
+2. `chat-automation-authoring` guides automation authoring.
+3. `company-research` guides company research.
+4. `blog-content` guides blog writing.
+
+## Configuration
+
+The `assistant` block in `cinatra/config.json` declares the assistant. At
+install time, the shared parser requires `formatVersion` and `abiVersion` to
+equal `1` and rejects unknown keys.
+
+Until core requires this package, core seeds the assistant from its own copy of
+these values and does not read the role. Both copies change together.

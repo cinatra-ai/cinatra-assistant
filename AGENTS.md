@@ -1,85 +1,59 @@
 # cinatra-assistant — AGENTS.md
 
-Extension-specific guidance for `@cinatra-ai/cinatra-assistant`. Read alongside
-the shared cinatra extension conventions.
+Read this guidance for `@cinatra-ai/cinatra-assistant` alongside the shared
+Cinatra extension conventions.
 
-## What this repo is
+## Package
 
-An `agent`-kind extension that declares the built-in **Cinatra** assistant. An
-assistant is an agent-kind extension whose package-root `cinatra/config.json`
-carries an `assistant` block (the assistant declaration). This repo ships that
-declaration instead of a compilable `cinatra/oas.json` flow — the two are
-mutually exclusive (declaration XOR compilable OAS), and an assistant is defined
-by its declaration.
+This `agent` extension declares the built-in **Cinatra** assistant. Its role
+`default-assistant` in `package.json` marks the assistant that core uses when a
+chat names no other one, so that core needs no package name for it.
 
-## Payload — `cinatra/config.json`
+The `assistant` block in the package-root `cinatra/config.json` is the entire
+payload. An assistant declaration and a compilable `cinatra/oas.json` flow are
+mutually exclusive.
 
-The `assistant` block is the whole payload. It is validated by the single shared
-`assistant-declaration` parser (the same one the manifest generator, install
-validation, the production store read, and the connector-access-config scan all
-use). Invariants the parser enforces, fail-closed:
+## Declaration rules
 
-- `formatVersion` and `abiVersion` are **exactly `1`** — an unknown version
-  fails closed rather than being half-understood.
-- `.strict()` at every level — any unknown key hard-fails.
-- `preferredTag` must be an already-normalized flat token (lowercase `a-z0-9`
-  with single `_`/`-` separators). All assistant tags are lowercase per the
-  owner ruling 2026-07-22 (groganz); the built-in tag is `cinatra`.
-- `launch` and `delivery` are required. This assistant is `launch: local` /
-  `delivery: host-runtime`.
-- The block must PROJECT to a valid `assistant_config` sidecar (`persona` +
-  `skillBundle` are the two load-bearing fields).
+The manifest generator, install validation, production store read, and
+connector-access-config scan share the `assistant-declaration` parser.
 
-## `skillBundle` — the five-router successor bundle
+- `formatVersion` and `abiVersion` must both equal `1`.
+- The parser rejects unknown keys at every level.
+- `preferredTag` must already be normalized. Use lowercase letters and digits
+  with single `_` or `-` separators. Cinatra's preferred tag is `cinatra`.
+  An administrator can change the tag. All assistant tags are lowercase.
+- `launch` and `delivery` are required. Cinatra uses `local` launch and
+  `host-runtime` delivery.
+- The declaration must project to a valid `assistant_config` sidecar with
+  `persona` and `skillBundle`.
 
-`skillBundle` mirrors core's `CINATRA_ASSISTANT_SKILL_BUNDLE` exactly — same
-slugs, same order. Since the assistant-skills consolidation fold
-(cinatra-ai/cinatra#2090) the chat guidance ships as **five consolidated router
-bundles**: each slug is the single router `SKILL.md` of one successor
-`kind: "skill"` extension, and the absorbed sub-skill bodies ride beside it as
-`references/*.md`, read on demand (one hop). Order is load-bearing —
-`skillBundle[0]` (`chat-assistant-core`) is the always-loaded system skill.
+## Skill bundle and dependencies
 
-**Size contract.** Keep the bundle at 5 slugs; at most 7. The typed
-skill-injection contract (cinatra-ai/cinatra#2188) caps the resolved set at 8
-*including* the personal delta, so 5 + delta = 6 never truncates; a bundle
-larger than 7 would let the cap silently drop assistant skills again. Until the
-built-in retirement cuts over (cinatra-ai/cinatra#1927) core still carries its
-own in-code constant, so core and this declaration are duplicate parity
-surfaces: a bundle change on either side has to move in step with the other, or
-the two drift apart.
+Keep the four routers in `skillBundle` in the same order as core's
+`CINATRA_ASSISTANT_SKILL_BUNDLE`. The first entry, `chat-assistant-core`, is
+the always-loaded system skill.
 
-## Credentials — none in this package
+`package.json#cinatra.dependencies` lists four required runtime dependencies,
+one skill package per router in bundle order. Each package provides a router
+in `SKILL.md` and supporting guidance in `references/*.md` that the router
+reads on demand.
 
-The assistant handles no credentials. Model access resolves through the required
-runtime dependency `@cinatra-ai/anthropic-connector`, which owns the Anthropic
-connection and its keys. Never add a key, token, or secret to this repo — the
-connector is the credential boundary.
+Keep the bundle at 4 slugs, with a maximum of 7. The 4 slugs plus the personal
+delta make 5 resolved skills. The limit of 8 includes the personal delta.
 
-## Cross-kind dependency
+## Model access and credentials
 
-`package.json#cinatra.dependencies` carries one edge: a `required` `runtime`
-dependency on the `connector`-kind `@cinatra-ai/anthropic-connector` (semver
-range pinned to its current published line). The assistant's normal capability
-cannot work without a resolved Anthropic connection, so the edge is `required`.
+The workspace's default provider answers requests. This package names no
+provider and requires no connector. Keep keys, tokens, and other secrets out
+of this repository.
 
-## Identity carry-over (retirement of the built-in assistant)
+## Identity carry-over
 
-This package serves the built-in-assistant retirement (cinatra-ai/cinatra#1927).
-The host currently seeds an in-code reference (`cinatraAssistantConfig`) and an
-immutable `builtin` alias row (`BUILTIN_ASSISTANT_ALIAS`, alias `cinatra` →
-`@cinatra-ai/cinatra-assistant`). When this extension becomes the source of
-truth, the hand-off of that alias reservation and the reference persona / skill
-bundle must be reconciled so the `preferredTag` claim does not collide with the
-pre-seeded `builtin` alias. See the PR body for the open carry-over question.
+Until core requires this package, core seeds the assistant from its own copy of
+these values and does not read the role. Update both copies together.
 
 ## Validation
 
-Run the self-contained gate locally before pushing:
-
-```
-node extension-kind-gate.mjs --package-root .
-```
-
-CI runs the same gate (no `@cinatra-ai` dependency, no registry access) plus the
-org hygiene gates.
+CI runs the application's extension conformance checker and the organization's
+hygiene checks.
